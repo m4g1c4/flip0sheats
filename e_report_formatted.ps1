@@ -34,7 +34,7 @@ $aieBody = $aie -join "`n"
 
 $svc = @()
 foreach ($s in (Get-CimInstance Win32_Service | Where-Object { $_.PathName -match '^"?[^"]+\s' -or $_.PathName -match 'ProgramData' -or $_.PathName -match 'Temp' })) {
-    $svc += "• **$($s.Name)** [$($s.StartMode)] $($s.PathName)"
+    $svc += "- **$($s.Name)** [$($s.StartMode)] $($s.PathName)"
 }
 $svcBody = ($svc -join "`n")
 
@@ -42,7 +42,7 @@ $wr = @()
 foreach ($d in @("$env:ProgramData","$env:TEMP","$env:LOCALAPPDATA","C:\Windows\Temp","C:\Program Files","C:\Program Files (x86)")) {
     if (-not (Test-Path $d)) { continue }
     $p = Join-Path $d ("wt_" + [guid]::NewGuid().ToString("N").Substring(0,6))
-    try { [IO.File]::WriteAllText($p,"t"); Remove-Item $p -Force; $wr += "✅  $d" } catch { $wr += "⛔  $d" }
+    try { [IO.File]::WriteAllText($p,"t"); Remove-Item $p -Force; $wr += "OK  $d" } catch { $wr += "NO  $d" }
 }
 $wrBody = ($wr -join "`n")
 
@@ -55,7 +55,7 @@ if ($sch) {
         elseif ($l -match '^\s*Run As User:\s*(.+)$' -and $cur) { $cur.user = $matches[1].Trim() }
         elseif ($l -match '^\s*Task To Run:\s*(.+)$' -and $cur) {
             $cur.run = $matches[1].Trim()
-            if ($cur.user -match 'SYSTEM|Administrators') { $tasks += "• **$($cur.name)** — $($cur.user) → $($cur.run)" }
+            if ($cur.user -match 'SYSTEM|Administrators') { $tasks += "- **$($cur.name)** - $($cur.user) -> $($cur.run)" }
         }
     }
 }
@@ -78,29 +78,29 @@ $net = @()
 foreach ($cfg in (Get-NetIPConfiguration 2>$null)) {
     $ip = ($cfg.IPv4Address.IPAddress -join ', ')
     $gw = ($cfg.IPv4DefaultGateway.NextHop -join ', ')
-    $net += "• $($cfg.InterfaceAlias): $ip  (gw $gw)"
+    $net += "- $($cfg.InterfaceAlias): $ip  (gw $gw)"
 }
 $net += "Proxy: $env:HTTP_PROXY $env:HTTPS_PROXY"
 $netBody = $net -join "`n"
 
 # ---------- Costruzione embed ----------
 $embeds = @()
-$embeds += Sec "🖥️ $hostname — $u" (@"
-**Admin:** $(if($isAdmin){'✅ SÌ'}else{'❌ NO'})
+$embeds += Sec "(HOST) $hostname - $u" (@"
+**Admin:** $(if($isAdmin){'OK SI'}else{'NO NO'})
 **OS:** $os
 **Report:** $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
 "@) $(if($isAdmin){15548997}else{3092790})
 
-$embeds += Sec "🔐 Privilegi" $privBody
-$embeds += Sec "⚙️ AlwaysInstallElevated" $aieBody
-$embeds += Sec "🧩 Servizi non quotati / ProgramData / Temp" $svcBody
-$embeds += Sec "📁 Directory scrivibili" $wrBody
-$embeds += Sec "⏱️ Task con Run As User SYSTEM/Admin" $tasksBody
-$embeds += Sec "🛡️ UAC" $uacBody
-$embeds += Sec "🔑 Credenziali / token del proprio utente" $credBody
-$embeds += Sec "🌐 Rete" $netBody
+$embeds += Sec "[PRIV] Privilegi" $privBody
+$embeds += Sec "[AIE] AlwaysInstallElevated" $aieBody
+$embeds += Sec "[SVC] Servizi non quotati / ProgramData / Temp" $svcBody
+$embeds += Sec "[WR] Directory scrivibili" $wrBody
+$embeds += Sec "[TASK] Task con Run As User SYSTEM/Admin" $tasksBody
+$embeds += Sec "[UAC] UAC" $uacBody
+$embeds += Sec "[CRED] Credenziali / token del proprio utente" $credBody
+$embeds += Sec "[NET] Rete" $netBody
 
-# ---------- Report testo (per compatibilità) ----------
+# ---------- Report testo (per compatibilita) ----------
 $txt = @()
 foreach ($e in $embeds) { $txt += $e.title; $txt += $e.description; $txt += '' }
 $txt = $txt -join "`r`n"
