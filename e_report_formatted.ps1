@@ -104,8 +104,8 @@ $embeds += Sec "[NET] Rete" $netBody
 $txt = @()
 foreach ($e in $embeds) { $txt += $e.title; $txt += $e.description; $txt += '' }
 $txt = $txt -join "`r`n"
-Set-Content -Path (Join-Path $env:TEMP 'e_report.txt') -Value $txt -Encoding UTF8
+[IO.File]::WriteAllText((Join-Path $env:TEMP 'e_report.txt'), $txt, (New-Object System.Text.UTF8Encoding $false))
 
-# ---------- JSON pronto per webhook ----------
+# ---------- JSON pronto per webhook (senza BOM) ----------
 $json = $embeds | ConvertTo-Json -Depth 6
-Set-Content -Path (Join-Path $env:TEMP 'e_report.json') -Value $json -Encoding UTF8
+[IO.File]::WriteAllText((Join-Path $env:TEMP 'e_report.json'), $json, (New-Object System.Text.UTF8Encoding $false))
