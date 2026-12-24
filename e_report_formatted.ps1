@@ -1,3 +1,4 @@
+param([string]$discord)
 # e_report_formatted.ps1 - WIN11 standard-user recon, output pronto per Discord
 # (embed + blocchi markdown, nessun taglio: ogni sezione e' un embed separato)
 # Pubblicabile su GitHub (nessun segreto): raw main -> e_report_formatted.ps1
@@ -109,3 +110,11 @@ $txt = $txt -join "`r`n"
 # ---------- JSON pronto per webhook (senza BOM) ----------
 $json = $embeds | ConvertTo-Json -Depth 6
 [IO.File]::WriteAllText((Join-Path $env:TEMP 'e_report.json'), $json, (New-Object System.Text.UTF8Encoding $false))
+
+# ---------- Invio al webhook Discord (se $discord e' valorizzato) ----------
+if ($discord) {
+    $body = @{ embeds = $embeds } | ConvertTo-Json -Depth 6 -Compress
+    $pfile = Join-Path $env:TEMP 'e_payload.json'
+    [IO.File]::WriteAllText($pfile, $body, (New-Object System.Text.UTF8Encoding $false))
+    try { Invoke-RestMethod -Uri $discord -Method Post -ContentType 'application/json' -InFile $pfile -UseBasicParsing } catch { }
+}
